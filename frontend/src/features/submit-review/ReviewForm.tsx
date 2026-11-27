@@ -11,31 +11,39 @@ const feedbackFields = [
 ] as const
 
 interface ReviewFormProps {
-  onSubmit: (feedback: ReviewFeedback) => boolean
+  onSubmit: (feedback: ReviewFeedback) => Promise<void>
 }
 
 export default function ReviewForm({ onSubmit }: ReviewFormProps) {
   const [feedback, setFeedback] = useState({ strengths: '', remarks: '', recommendations: '' })
   const [scores, setScores] = useState(() => rubric.map(() => ''))
   const [attemptedSubmit, setAttemptedSubmit] = useState(false)
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [pending, setPending] = useState(false)
 
   const total = scores.reduce((sum, score) => sum + Number(score), 0)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAttemptedSubmit(true)
-    setSaveError(false)
+    if (pending) return
+    setSaveError('')
     if (feedbackFields.some(({ name }) => !feedback[name].trim()) || scores.includes('')) {
       return
     }
-    const saved = onSubmit({
-      strengths: feedback.strengths.trim(),
-      remarks: feedback.remarks.trim(),
-      recommendations: feedback.recommendations.trim(),
-      scores: scores.map(Number),
-    })
-    setSaveError(!saved)
+    setPending(true)
+    try {
+      await onSubmit({
+        strengths: feedback.strengths.trim(),
+        remarks: feedback.remarks.trim(),
+        recommendations: feedback.recommendations.trim(),
+        scores: scores.map(Number),
+      })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить отзыв. Попробуйте ещё раз.')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -99,9 +107,9 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
           Итог: {total}/{rubric.length * 5}
         </Typography>
 
-        {saveError && <Alert severity="error">Не удалось сохранить отзыв. Попробуйте ещё раз.</Alert>}
+        {saveError && <Alert severity="error">{saveError}</Alert>}
 
-        <Button type="submit" variant="contained">
+        <Button type="submit" variant="contained" disabled={pending}>
           Отправить отзыв
         </Button>
       </Stack>

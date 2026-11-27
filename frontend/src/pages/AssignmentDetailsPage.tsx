@@ -19,7 +19,7 @@ import SubmissionForm from '../features/submit-assignment/SubmissionForm'
 
 interface AssignmentDetailsPageProps {
   assignments: Assignment[]
-  onSubmit: (id: number, fileName: string) => boolean
+  onSubmit: (id: number, fileName: string) => Promise<void>
 }
 
 function AssignmentDetailsPage({ assignments, onSubmit }: AssignmentDetailsPageProps) {
@@ -126,10 +126,9 @@ function AssignmentDetailsPage({ assignments, onSubmit }: AssignmentDetailsPageP
           ) : (
             <SubmissionForm
               key={assignment.id}
-              onSubmit={(fileName) => {
-                const saved = onSubmit(assignment.id, fileName)
-                if (saved) setSubmittedAssignmentId(assignment.id)
-                return saved
+              onSubmit={async (fileName) => {
+                await onSubmit(assignment.id, fileName)
+                setSubmittedAssignmentId(assignment.id)
               }}
             />
           )}

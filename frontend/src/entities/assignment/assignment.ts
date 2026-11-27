@@ -1,6 +1,5 @@
 export const studyGroups = ['БПИ-2401', 'БПИ-2402'] as const
 export type StudyGroup = typeof studyGroups[number]
-export const studentGroup: StudyGroup = 'БПИ-2402'
 
 export interface AssignmentDraft {
   title: string

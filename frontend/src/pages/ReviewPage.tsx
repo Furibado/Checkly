@@ -7,13 +7,13 @@ import { useNavigate, useParams } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import { formatDeadline } from '../entities/assignment/assignment'
 import ReviewForm from '../features/submit-review/ReviewForm'
-import type { DemoReview, ReviewFeedback } from '../entities/review/reviewData'
+import type { Review, ReviewFeedback } from '../entities/review/reviewData'
 import type { Assignment } from '../entities/assignment/assignment'
 
 interface ReviewPageProps {
   assignments: Assignment[]
-  reviews: DemoReview[]
-  onSubmit: (id: number, feedback: ReviewFeedback) => boolean
+  reviews: Review[]
+  onSubmit: (id: number, feedback: ReviewFeedback) => Promise<void>
 }
 
 function ReviewPage({ assignments, reviews, onSubmit }: ReviewPageProps) {
@@ -61,22 +61,20 @@ function ReviewPage({ assignments, reviews, onSubmit }: ReviewPageProps) {
           )}
 
           <Typography sx={{ overflowWrap: 'anywhere' }}>
-            Вложение: submission-{review.workNumber}.zip
+            Вложение: {review.fileName}
           </Typography>
 
           <Typography variant="body2" color="text.secondary">
-            Имя автора скрыто. Вложение демонстрационное,
-            скачивание пока не подключено.
+            Имя автора скрыто. Сохраняется имя файла.
           </Typography>
         </Stack>
       </Paper>
 
       <ReviewForm
         key={review.id}
-        onSubmit={(feedback) => {
-          const saved = onSubmit(review.id, feedback)
-          if (saved) navigate('/my-reviews', { replace: true })
-          return saved
+        onSubmit={async (feedback) => {
+          await onSubmit(review.id, feedback)
+          navigate('/my-reviews', { replace: true })
         }}
       />
     </PageFrame>

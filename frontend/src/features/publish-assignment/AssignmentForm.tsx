@@ -8,16 +8,18 @@ type Field = keyof AssignmentDraft
 type Errors = Partial<Record<Field, string>>
 
 interface AssignmentFormProps {
-  onPublish: (draft: AssignmentDraft) => boolean
+  onPublish: (draft: AssignmentDraft) => Promise<void>
 }
 
 export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
   const [errors, setErrors] = useState<Errors>({})
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [pending, setPending] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSaveError(false)
+    if (pending) return
+    setSaveError('')
 
     const data = new FormData(event.currentTarget)
     const title = String(data.get('title') ?? '').trim()
@@ -42,13 +44,20 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0 || !isStudyGroup(group)) return
 
-    setSaveError(!onPublish({
-      title,
-      description,
-      group,
-      submissionDeadline: submissionDeadline.toISOString(),
-      reviewDeadline: reviewDeadline.toISOString(),
-    }))
+    setPending(true)
+    try {
+      await onPublish({
+        title,
+        description,
+        group,
+        submissionDeadline: submissionDeadline.toISOString(),
+        reviewDeadline: reviewDeadline.toISOString(),
+      })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось опубликовать задание.')
+    } finally {
+      setPending(false)
+    }
   }
 
   function field(name: Field) {
@@ -89,8 +98,8 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
             slotProps={{ inputLabel: { shrink: true } }}
           />
         </Stack>
-        {saveError && <Alert severity="error">Не удалось опубликовать задание. Попробуйте ещё раз.</Alert>}
-        <Button type="submit" variant="contained" sx={{ alignSelf: 'flex-start' }}>
+        {saveError && <Alert severity="error">{saveError}</Alert>}
+        <Button type="submit" variant="contained" disabled={pending} sx={{ alignSelf: 'flex-start' }}>
           Опубликовать задание
         </Button>
       </Stack>

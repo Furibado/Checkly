@@ -6,7 +6,7 @@ import PageFrame from '../shared/ui/PageFrame'
 
 export default function TeacherReviewedWorkPage({ works }: { works: TeacherReviewedWork[] }) {
   const { workId } = useParams()
-  const work = works.find((item) => item.id === workId)
+  const work = works.find((item) => item.id === Number(workId))
 
   return (
     <PageFrame

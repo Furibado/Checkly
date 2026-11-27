@@ -3,7 +3,7 @@ import PageFrame from './PageFrame'
 
 type DataStatusProps =
   | { status: 'loading' }
-  | { status: 'error'; message: string; onRetry: () => void; onReset: () => void }
+  | { status: 'error'; message: string; onRetry: () => void }
 
 export default function DataStatus(props: DataStatusProps) {
   if (props.status === 'loading') {
@@ -22,7 +22,6 @@ export default function DataStatus(props: DataStatusProps) {
       <Alert severity="error">{props.message}</Alert>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
         <Button onClick={props.onRetry} variant="contained">Повторить</Button>
-        <Button onClick={props.onReset}>Восстановить исходные демоданные</Button>
       </Stack>
     </PageFrame>
   )

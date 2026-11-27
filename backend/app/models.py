@@ -16,6 +16,8 @@ class Assignment(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    study_group: Mapped[str | None] = mapped_column(String(20))
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
     submission_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -30,6 +32,7 @@ class Submission(Base):
         ForeignKey("assignments.id", name="fk_submissions_assignment", ondelete="RESTRICT"),
         index=True,
     )
+    student_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     file_name: Mapped[str] = mapped_column(String(255))
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(),
@@ -58,6 +61,7 @@ class Review(Base):
         ForeignKey("submissions.id", name="fk_reviews_submission", ondelete="RESTRICT"),
         index=True,
     )
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     reviewer_code: Mapped[str] = mapped_column(String(50))
     strengths: Mapped[str | None] = mapped_column(Text)
     remarks: Mapped[str | None] = mapped_column(Text)
@@ -78,3 +82,31 @@ class Review(Base):
         return sum(score for score in (
             self.completeness_score, self.correctness_score, self.usability_score,
         ) if score is not None)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "(role = 'teacher' AND study_group IS NULL) OR "
+            "(role = 'student' AND study_group IS NOT NULL AND "
+            "study_group IN ('БПИ-2401', 'БПИ-2402'))",
+            name="ck_users_role_group",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(40), unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(String(10))
+    study_group: Mapped[str | None] = mapped_column(String(20))
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    refresh_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -4,10 +4,9 @@ import {
   Typography,
 } from '@mui/material'
 import AssignmentCard from '../entities/assignment/AssignmentCard'
-import { studentGroup } from '../entities/assignment/assignment'
-import type { Assignment } from '../entities/assignment/assignment'
+import type { Assignment, StudyGroup } from '../entities/assignment/assignment'
 
-function AssignmentsPage({ assignments }: { assignments: Assignment[] }) {
+function AssignmentsPage({ assignments, group }: { assignments: Assignment[]; group: StudyGroup | null }) {
   return (
     <Container
       component="main"
@@ -27,7 +26,7 @@ function AssignmentsPage({ assignments }: { assignments: Assignment[] }) {
         </Typography>
 
         <Typography sx={{ color: 'text.secondary' }}>
-          Группа {studentGroup}
+          Группа {group}
         </Typography>
 
         <Typography
@@ -37,7 +36,7 @@ function AssignmentsPage({ assignments }: { assignments: Assignment[] }) {
             color: 'text.secondary',
           }}
         >
-          Демонстрационные данные. Всего заданий: {assignments.length}.
+          Всего заданий: {assignments.length}.
         </Typography>
       </Box>
 

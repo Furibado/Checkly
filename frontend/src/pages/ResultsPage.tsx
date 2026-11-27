@@ -7,9 +7,9 @@ import {
 import { Link as RouterLink } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import type { Assignment } from '../entities/assignment/assignment'
-import { receivedReviews } from '../entities/review/reviewData'
+import type { Review } from '../entities/review/reviewData'
 
-function ResultsPage({ assignments }: { assignments: Assignment[] }) {
+function ResultsPage({ assignments, reviews }: { assignments: Assignment[]; reviews: Review[] }) {
   const submittedAssignments = assignments.filter(
     (assignment) => assignment.fileName !== null,
   )
@@ -25,7 +25,7 @@ function ResultsPage({ assignments }: { assignments: Assignment[] }) {
       )}
 
       {submittedAssignments.map((assignment) => {
-        const count = receivedReviews.filter(
+        const count = reviews.filter(
           (review) => review.assignmentId === assignment.id,
         ).length
 

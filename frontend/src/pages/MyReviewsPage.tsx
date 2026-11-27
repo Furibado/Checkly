@@ -8,9 +8,9 @@ import { Link as RouterLink } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import type { Assignment } from '../entities/assignment/assignment'
 import { rubric } from '../entities/review/reviewData'
-import type { DemoReview } from '../entities/review/reviewData'
+import type { Review } from '../entities/review/reviewData'
 
-function MyReviewsPage({ assignments, reviews }: { assignments: Assignment[]; reviews: DemoReview[] }) {
+function MyReviewsPage({ assignments, reviews }: { assignments: Assignment[]; reviews: Review[] }) {
   const completedReviews = reviews.filter((review) => review.completed)
 
   return (

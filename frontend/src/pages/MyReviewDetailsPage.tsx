@@ -3,10 +3,10 @@ import { useParams } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import ReviewDetails from '../entities/review/ReviewDetails'
 import type { Assignment } from '../entities/assignment/assignment'
-import type { DemoReview } from '../entities/review/reviewData'
+import type { Review } from '../entities/review/reviewData'
 
 function MyReviewDetailsPage(
-  { assignments, reviews }: { assignments: Assignment[]; reviews: DemoReview[] },
+  { assignments, reviews }: { assignments: Assignment[]; reviews: Review[] },
 ) {
   const { reviewId } = useParams()
 

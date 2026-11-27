@@ -3,16 +3,16 @@ import { useParams } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import ReviewDetails from '../entities/review/ReviewDetails'
 import type { Assignment } from '../entities/assignment/assignment'
-import { receivedReviews } from '../entities/review/reviewData'
+import type { Review } from '../entities/review/reviewData'
 
-function ResultDetailsPage({ assignments }: { assignments: Assignment[] }) {
+function ResultDetailsPage({ assignments, reviews }: { assignments: Assignment[]; reviews: Review[] }) {
   const { assignmentId } = useParams()
 
   const assignment = assignments.find(
     (item) => item.id === Number(assignmentId) && item.fileName !== null,
   )
 
-  const feedback = receivedReviews.filter(
+  const feedback = reviews.filter(
     (review) => review.assignmentId === assignment?.id,
   )
 
@@ -38,10 +38,10 @@ function ResultDetailsPage({ assignments }: { assignments: Assignment[] }) {
             </Typography>
           )}
 
-          {feedback.map((review) => (
+          {feedback.map((review, index) => (
             <ReviewDetails
               key={review.id}
-              author={review.reviewer}
+              author={'Рецензент №' + (index + 1)}
               strengths={review.strengths}
               remarks={review.remarks}
               recommendations={review.recommendations}

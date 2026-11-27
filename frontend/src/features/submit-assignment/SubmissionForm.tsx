@@ -3,16 +3,18 @@ import type { FormEvent } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 
 interface SubmissionFormProps {
-  onSubmit: (fileName: string) => boolean
+  onSubmit: (fileName: string) => Promise<void>
 }
 
 export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
   const [fileError, setFileError] = useState('')
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [pending, setPending] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSaveError(false)
+    if (pending) return
+    setSaveError('')
     const file = new FormData(event.currentTarget).get('assignmentFile')
     if (!(file instanceof File) || !file.name) {
       setFileError('Выберите файл работы.')
@@ -26,7 +28,14 @@ export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
       setFileError('Выбранный файл пуст.')
       return
     }
-    setSaveError(!onSubmit(file.name))
+    setPending(true)
+    try {
+      await onSubmit(file.name)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить работу. Попробуйте ещё раз.')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -53,8 +62,8 @@ export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
           {fileError}
         </Typography>
       )}
-      {saveError && <Alert severity="error">Не удалось сохранить работу. Попробуйте ещё раз.</Alert>}
-      <Button type="submit" variant="contained">Отправить работу</Button>
+      {saveError && <Alert severity="error">{saveError}</Alert>}
+      <Button type="submit" variant="contained" disabled={pending}>Отправить работу</Button>
     </Stack>
   )
 }
