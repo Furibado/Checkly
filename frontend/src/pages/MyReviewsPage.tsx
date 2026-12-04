@@ -1,5 +1,6 @@
 import {
   Button,
+  Chip,
   Paper,
   Stack,
   Typography,
@@ -41,6 +42,7 @@ function MyReviewsPage({ assignments, reviews }: { assignments: Assignment[]; re
               </Typography>
 
               <Typography>{assignment?.title ?? 'Задание не найдено'}</Typography>
+              {review.isLate && <Chip label="Сдана с опозданием" color="warning" size="small" />}
 
               <Typography>Проверено: {review.reviewedAt}</Typography>
 

@@ -69,6 +69,11 @@ class SubmissionRead(BaseModel):
     assignment_id: RecordId
     file_name: FileName
     submitted_at: Timestamp
+    has_reviews: bool
+    has_file: bool
+    can_restore_file: bool
+    is_late: bool
+    author_name: str | None
 
 
 class ReviewCreate(BaseModel):
@@ -76,6 +81,21 @@ class ReviewCreate(BaseModel):
 
     submission_id: RecordId
     reviewer_username: Username
+
+
+class DistributionPreview(BaseModel):
+    assignment_id: RecordId
+    submission_ids: Annotated[list[RecordId], Field(min_length=1, max_length=500)]
+    reviewers_per_work: Annotated[int, Field(ge=1, le=100)]
+
+
+class ReviewDistribution(DistributionPreview):
+    assignments: Annotated[list[ReviewCreate], Field(max_length=50_000)]
+
+
+class StudentRosterEntry(BaseModel):
+    username: Username
+    study_group: StudyGroup
 
 
 class ReviewFeedback(BaseModel):
@@ -94,6 +114,8 @@ class ReviewRead(BaseModel):
     submission_id: RecordId
     assignment_id: RecordId
     file_name: FileName
+    has_file: bool
+    is_late: bool
     completed: bool
     reviewed_at: Timestamp | None
     total_score: Annotated[int, Field(ge=0, le=15)] | None

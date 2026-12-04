@@ -9,6 +9,8 @@ export interface Review {
   assignmentId: number
   workNumber: number
   fileName: string
+  hasFile: boolean
+  isLate: boolean
   completed: boolean
   reviewedAt: string
   strengths: string

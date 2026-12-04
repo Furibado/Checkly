@@ -12,6 +12,9 @@ export interface AssignmentDraft {
 export interface Assignment extends AssignmentDraft {
   id: number
   fileName: string | null
+  submissionId?: number
+  hasFile: boolean
+  isLate: boolean
 }
 
 const deadlineFormatter = new Intl.DateTimeFormat('ru-RU', {

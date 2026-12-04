@@ -3,8 +3,14 @@ import { Link as RouterLink } from 'react-router'
 import { formatDeadline } from '../entities/assignment/assignment'
 import type { Assignment } from '../entities/assignment/assignment'
 import PageFrame from '../shared/ui/PageFrame'
+import DeleteButton from '../shared/ui/DeleteButton'
 
-export default function TeacherAssignmentsPage({ assignments }: { assignments: Assignment[] }) {
+interface Props {
+  assignments: Assignment[]
+  onDelete: (assignmentId: number) => Promise<void>
+}
+
+export default function TeacherAssignmentsPage({ assignments, onDelete }: Props) {
   return (
     <PageFrame title="Мои задания">
       <Button
@@ -28,6 +34,19 @@ export default function TeacherAssignmentsPage({ assignments }: { assignments: A
             </Typography>
             <Typography variant="body2">Сдать до: {formatDeadline(assignment.submissionDeadline)}</Typography>
             <Typography variant="body2">Проверить до: {formatDeadline(assignment.reviewDeadline)}</Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Button component={RouterLink} to={`/teacher/reviews?assignment=${assignment.id}`}>
+                Сданные работы
+              </Button>
+              <Button component={RouterLink} to={`/teacher/assignments/${assignment.id}/edit`}>
+                Редактировать
+              </Button>
+              <DeleteButton
+                label="Удалить задание"
+                description={`Задание «${assignment.title}» будет удалено.`}
+                onDelete={() => onDelete(assignment.id)}
+              />
+            </Stack>
           </Stack>
         </Paper>
       ))}

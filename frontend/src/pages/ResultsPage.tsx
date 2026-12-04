@@ -1,5 +1,6 @@
 import {
   Button,
+  Chip,
   Paper,
   Stack,
   Typography,
@@ -39,6 +40,7 @@ function ResultsPage({ assignments, reviews }: { assignments: Assignment[]; revi
               <Typography sx={{ overflowWrap: 'anywhere' }}>
                 Мой файл: {assignment.fileName}
               </Typography>
+              {assignment.isLate && <Chip label="Сдана с опозданием" color="warning" size="small" />}
 
               <Typography>
                 {count > 0

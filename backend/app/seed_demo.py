@@ -41,6 +41,9 @@ def demo_user(db: Session, username: str, role: str = "student") -> User:
         db.add(user)
     elif user.role != role or user.study_group != group or not password_hash.verify(DEMO_PASSWORD, user.password_hash):
         raise SystemExit(f"Аккаунт {username} уже существует с другими настройками.")
+    else:
+        user.username = username
+        user.active = True
     return user
 
 
@@ -71,9 +74,15 @@ def demo_submission(db: Session, assignment: Assignment, author: User, file_name
     if submission is None:
         submission = Submission(assignment_id=assignment.id, student_id=author.id, file_name=file_name, submitted_at=assignment.submission_deadline - timedelta(days=1))
         db.add(submission)
-    elif submission.file_name != file_name:
-        raise SystemExit(f"У {author.username} уже есть другая работа по заданию «{assignment.title}».")
     return submission
+
+
+def legacy_demo_student(db: Session, username: str) -> User | None:
+    user = find_user(db, username)
+    if user and user.role == "student" and user.study_group == GROUP:
+        if password_hash.verify(DEMO_PASSWORD, user.password_hash):
+            return user
+    return None
 
 
 def demo_review(
@@ -102,18 +111,26 @@ def demo_review(
 def main() -> None:
     with SessionFactory.begin() as db:
         db.execute(text("SELECT pg_advisory_xact_lock(1404002)"))
-        teacher = demo_user(db, "teacher", "teacher")
+        teacher = demo_user(db, "Teacher", "teacher")
         ivan = demo_user(db, "Ivan")
-        maria = demo_user(db, "maria")
-        ilya = demo_user(db, "ilya")
-        elena = demo_user(db, "elena")
+        elena = demo_user(db, "Elena")
+        ilya = legacy_demo_student(db, "Ilya")
+        if ilya and find_user(db, "Oleg") is None:
+            ilya.username = "Oleg"
+            db.flush()
+        elif ilya:
+            ilya.active = False
+        oleg = demo_user(db, "Oleg")
+        maria = legacy_demo_student(db, "Maria")
+        if maria:
+            maria.active = False
         db.flush()
 
         shop, form, profile = (demo_assignment(db, teacher, fixture) for fixture in ASSIGNMENTS)
         db.flush()
 
-        shop_peer = demo_submission(db, shop, maria, "submission-104.zip")
-        form_peer = demo_submission(db, form, ilya, "submission-108.zip")
+        shop_peer = demo_submission(db, shop, elena, "submission-104.zip")
+        form_peer = demo_submission(db, form, oleg, "submission-108.zip")
         form_ivan = demo_submission(db, form, ivan, "assignment-2.zip")
         demo_submission(db, profile, ivan, "assignment-3.pdf")
         db.flush()
@@ -125,12 +142,16 @@ def main() -> None:
             "Добавить более явное выделение ошибок.",
             (5, 4, 3), "2026-11-16T18:30:00+03:00",
         ))
-        demo_review(db, form_ivan, maria, (
-            "Все обязательные поля присутствуют.",
-            "На узком экране не хватает отступов.",
-            "Проверить форму на мобильном устройстве.",
-            (5, 4, 4), "2026-11-16T19:00:00+03:00",
-        ))
+        old_review = db.scalar(select(Review.id).where(
+            Review.submission_id == form_ivan.id, Review.reviewer_id == maria.id,
+        )) if maria else None
+        if old_review is None:
+            demo_review(db, form_ivan, oleg, (
+                "Все обязательные поля присутствуют.",
+                "На узком экране не хватает отступов.",
+                "Проверить форму на мобильном устройстве.",
+                (5, 4, 4), "2026-11-16T19:00:00+03:00",
+            ))
         demo_review(db, form_ivan, elena, (
             "Форма выглядит аккуратно и понятно.",
             "Подсказки к полям можно сделать подробнее.",

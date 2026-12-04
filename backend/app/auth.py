@@ -52,7 +52,7 @@ def find_user(db: Session, username: str) -> User | None:
 def authenticate(db: Session, data: Credentials) -> User:
     user = find_user(db, data.username)
     valid = password_hash.verify(data.password, user.password_hash if user else dummy_hash)
-    if not valid or user is None:
+    if not valid or user is None or not user.active:
         raise HTTPException(401, "Неверный логин или пароль.")
     return user
 
@@ -73,11 +73,12 @@ def create_session(db: Session, user: User) -> tuple[AuthSession, str]:
 def find_session(db: Session, refresh_token: str | None) -> AuthSession | None:
     if not refresh_token:
         return None
-    return db.scalar(select(AuthSession).where(
+    return db.scalar(select(AuthSession).join(User).where(
         AuthSession.refresh_hash == refresh_digest(refresh_token),
         AuthSession.revoked_at.is_(None),
         AuthSession.expires_at > datetime.now(UTC),
-    ).with_for_update())
+        User.active,
+    ).with_for_update(of=AuthSession))
 
 
 def access_token(session: AuthSession) -> str:
@@ -114,6 +115,7 @@ def get_current_user(
         AuthSession.revoked_at.is_(None),
         AuthSession.expires_at > datetime.now(UTC),
         User.id == user_id,
+        User.active,
     ))
     if user is None:
         raise unauthenticated()

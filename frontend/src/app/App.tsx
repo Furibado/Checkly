@@ -3,9 +3,11 @@ import { createTheme, CssBaseline, ThemeProvider } from '@mui/material'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppHeader from './AppHeader'
 import {
-  ApiError, assignReview, currentUser, loadWorkspace, publishAssignment, signIn, signOut, signUp, submitAssignment, submitReview, toAssignment, toReview,
+  ApiError, assignReview, confirmDistribution, currentUser, deleteAssignment, deleteReview, deleteSubmission,
+  loadRoster, loadWorkspace, previewDistribution, saveAssignment, signIn, signOut, signUp, submitAssignment,
+  submitReview, toAssignment, toReview,
 } from './api'
-import type { User } from './api'
+import type { DistributionOptions, ReviewAssignment, User } from './api'
 import AuthPage from '../pages/AuthPage'
 import AssignmentsPage from '../pages/AssignmentsPage'
 import AssignmentDetailsPage from '../pages/AssignmentDetailsPage'
@@ -37,15 +39,15 @@ function Workspace({ user, onExpired }: { user: User; onExpired: () => void }) {
 
   useEffect(() => {
     let active = true
-    loadWorkspace().then((result) => {
+    loadWorkspace(user.role).then((result) => {
       if (active) setData(result)
     }).catch((error: unknown) => {
       if (!active) return
       if (error instanceof ApiError && error.status === 401) onExpired()
-      else setError('Не удалось загрузить данные Checkly.')
+      else setError(error instanceof ApiError ? error.message : 'Не удалось загрузить данные Checkly.')
     })
     return () => { active = false }
-  }, [attempt, onExpired])
+  }, [attempt, onExpired, user.role])
 
   function retry() {
     setError('')
@@ -61,19 +63,51 @@ function Workspace({ user, onExpired }: { user: User; onExpired: () => void }) {
     }
   }
 
-  async function saveAssignment(draft: AssignmentDraft) {
+  async function saveAssignmentDraft(draft: AssignmentDraft, assignmentId?: number) {
     await updateWorkspace(async () => {
-      const created = await publishAssignment(draft)
-      setData((previous) => previous && { ...previous, assignments: [...previous.assignments, created] })
+      const saved = await saveAssignment(draft, assignmentId)
+      setData((previous) => previous && {
+        ...previous,
+        assignments: assignmentId === undefined
+          ? [...previous.assignments, saved]
+          : previous.assignments.map((item) => item.id === saved.id ? saved : item),
+      })
+      if (assignmentId === undefined) {
+        void loadRoster().then((roster) => {
+          setData((previous) => previous && { ...previous, roster })
+        }).catch(() => {})
+      }
     })
   }
 
-  async function saveSubmission(assignmentId: number, fileName: string) {
+  async function removeAssignment(assignmentId: number) {
     await updateWorkspace(async () => {
-      const result = await submitAssignment(assignmentId, fileName)
+      await deleteAssignment(assignmentId)
       setData((previous) => previous && {
         ...previous,
-        submissions: [...previous.submissions, result],
+        assignments: previous.assignments.filter((item) => item.id !== assignmentId),
+      })
+    })
+  }
+
+  async function saveSubmission(assignmentId: number, file: File, submissionId?: number, restore?: boolean) {
+    await updateWorkspace(async () => {
+      const result = await submitAssignment(assignmentId, file, submissionId, restore)
+      setData((previous) => previous && {
+        ...previous,
+        submissions: submissionId === undefined
+          ? [...previous.submissions, result]
+          : previous.submissions.map((item) => item.id === result.id ? result : item),
+      })
+    })
+  }
+
+  async function removeSubmission(submissionId: number) {
+    await updateWorkspace(async () => {
+      await deleteSubmission(submissionId)
+      setData((previous) => previous && {
+        ...previous,
+        submissions: previous.submissions.filter((item) => item.id !== submissionId),
       })
     })
   }
@@ -95,42 +129,72 @@ function Workspace({ user, onExpired }: { user: User; onExpired: () => void }) {
     })
   }
 
+  async function cancelReview(reviewId: number) {
+    await updateWorkspace(async () => {
+      await deleteReview(reviewId)
+      setData((previous) => previous && {
+        ...previous,
+        reviews: previous.reviews.filter((item) => item.id !== reviewId),
+      })
+    })
+  }
+
+  async function distributeReviews(options: DistributionOptions, assignments: ReviewAssignment[]) {
+    await updateWorkspace(async () => {
+      const created = await confirmDistribution(options, assignments)
+      setData((previous) => previous && { ...previous, reviews: [...previous.reviews, ...created] })
+    })
+  }
+
   if (error) return <DataStatus status="error" message={error} onRetry={retry} />
   if (!data) return <DataStatus status="loading" />
 
   const { submissions, reviews } = data
-  const files = new Map(submissions.map((submission) => [submission.assignment_id, submission.file_name]))
+  const ownSubmissions = new Map(submissions.map((submission) => [submission.assignment_id, submission]))
   const assignments = data.assignments.map((assignment) => toAssignment(
-    assignment, user.role === 'student' ? files.get(assignment.id) ?? null : null,
+    assignment, user.role === 'student' ? ownSubmissions.get(assignment.id) : undefined,
   ))
   if (user.role === 'teacher') {
     const assignmentsById = new Map(assignments.map((assignment) => [assignment.id, assignment]))
     const works = new Map<number, TeacherReviewedWork>()
-    for (const item of reviews) {
-      const assignment = assignmentsById.get(item.assignment_id)
-      if (!item.completed || !assignment) continue
-      const work = works.get(item.submission_id) ?? {
-        id: item.submission_id,
+    for (const submission of submissions) {
+      const assignment = assignmentsById.get(submission.assignment_id)
+      if (!assignment) continue
+      works.set(submission.id, {
+        id: submission.id,
         assignment,
-        authorName: item.author_name ?? 'Автор не указан',
-        fileName: item.file_name,
+        authorName: submission.author_name ?? 'Автор не указан',
+        fileName: submission.file_name,
+        hasFile: submission.has_file,
+        isLate: submission.is_late,
+        submittedAt: submission.submitted_at,
         reviews: [],
-      }
-      work.reviews.push({ ...toReview(item), reviewerName: item.reviewer_name ?? 'Рецензент не указан' })
-      works.set(work.id, work)
+      })
+    }
+    for (const item of reviews) {
+      works.get(item.submission_id)?.reviews.push({
+        ...toReview(item), reviewerName: item.reviewer_name ?? 'Рецензент не указан',
+      })
     }
     const reviewedWorks = [...works.values()]
     return (
       <Routes>
-        <Route path="/teacher/assignments" element={<TeacherAssignmentsPage assignments={assignments} />} />
-        <Route path="/teacher/assignments/new" element={<NewAssignmentPage onPublish={saveAssignment} />} />
+        <Route path="/teacher/assignments" element={<TeacherAssignmentsPage assignments={assignments} onDelete={removeAssignment} />} />
+        <Route path="/teacher/assignments/new" element={<NewAssignmentPage assignments={assignments} onSave={saveAssignmentDraft} />} />
+        <Route path="/teacher/assignments/:assignmentId/edit" element={<NewAssignmentPage assignments={assignments} onSave={saveAssignmentDraft} />} />
         <Route path="/teacher/reviews" element={<TeacherReviewedWorksPage
           works={reviewedWorks}
-          submissions={submissions}
           assignments={assignments}
-          onAssign={saveReviewAssignment}
+          roster={data.roster}
+          onPreview={previewDistribution}
+          onDistribute={distributeReviews}
         />} />
-        <Route path="/teacher/reviews/:workId" element={<TeacherReviewedWorkPage works={reviewedWorks} />} />
+        <Route path="/teacher/reviews/:workId" element={<TeacherReviewedWorkPage
+          works={reviewedWorks}
+          roster={data.roster}
+          onAssign={saveReviewAssignment}
+          onCancel={cancelReview}
+        />} />
         <Route path="*" element={<Navigate to="/teacher/assignments" replace />} />
       </Routes>
     )
@@ -141,7 +205,9 @@ function Workspace({ user, onExpired }: { user: User; onExpired: () => void }) {
   return (
     <Routes>
       <Route path="/assignments" element={<AssignmentsPage assignments={assignments} group={user.study_group} />} />
-      <Route path="/assignments/:assignmentId" element={<AssignmentDetailsPage assignments={assignments} onSubmit={saveSubmission} />} />
+      <Route path="/assignments/:assignmentId" element={<AssignmentDetailsPage
+        assignments={assignments} submissions={submissions} onSubmit={saveSubmission} onDelete={removeSubmission}
+      />} />
       <Route path="/reviews" element={<ReviewsPage assignments={assignments} reviews={assigned} />} />
       <Route path="/reviews/:reviewId" element={<ReviewPage assignments={assignments} reviews={assigned} onSubmit={saveReview} />} />
       <Route path="/my-reviews" element={<MyReviewsPage assignments={assignments} reviews={assigned} />} />

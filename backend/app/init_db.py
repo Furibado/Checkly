@@ -18,6 +18,8 @@ def main() -> None:
                 ADD COLUMN IF NOT EXISTS student_id integer REFERENCES users(id);
             ALTER TABLE reviews
                 ADD COLUMN IF NOT EXISTS reviewer_id integer REFERENCES users(id);
+            ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
             CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_lower
                 ON users (lower(username));
             CREATE UNIQUE INDEX IF NOT EXISTS ux_submissions_assignment_student

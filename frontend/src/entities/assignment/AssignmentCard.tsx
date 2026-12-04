@@ -34,7 +34,7 @@ function AssignmentCard({ assignment }: AssignmentCardProps) {
         }}
       >
         <Chip
-          label={assignment.fileName ? 'Сдана' : 'Не сдана'}
+          label={assignment.isLate ? 'Сдана с опозданием' : assignment.fileName ? 'Сдана' : 'Не сдана'}
           color={assignment.fileName ? 'success' : 'default'}
           size="small"
           sx={{ mb: 2 }}

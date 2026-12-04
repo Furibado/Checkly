@@ -1,4 +1,5 @@
 import {
+  Chip,
   Paper,
   Stack,
   Typography,
@@ -9,6 +10,7 @@ import { formatDeadline } from '../entities/assignment/assignment'
 import ReviewForm from '../features/submit-review/ReviewForm'
 import type { Review, ReviewFeedback } from '../entities/review/reviewData'
 import type { Assignment } from '../entities/assignment/assignment'
+import SubmissionAttachment from '../shared/ui/SubmissionAttachment'
 
 interface ReviewPageProps {
   assignments: Assignment[]
@@ -60,13 +62,13 @@ function ReviewPage({ assignments, reviews, onSubmit }: ReviewPageProps) {
             <Typography>Проверить до: {formatDeadline(assignment.reviewDeadline)}</Typography>
           )}
 
-          <Typography sx={{ overflowWrap: 'anywhere' }}>
-            Вложение: {review.fileName}
-          </Typography>
-
-          <Typography variant="body2" color="text.secondary">
-            Имя автора скрыто. Сохраняется имя файла.
-          </Typography>
+          {review.isLate && <Chip label="Сдана с опозданием" color="warning" size="small" sx={{ alignSelf: 'flex-start' }} />}
+          <SubmissionAttachment
+            id={review.workNumber}
+            name={review.fileName}
+            available={review.hasFile}
+            unavailableMessage="У старой сдачи сохранилось только имя файла. Попросите автора прикрепить исходный файл."
+          />
         </Stack>
       </Paper>
 

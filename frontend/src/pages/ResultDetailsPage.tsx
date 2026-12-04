@@ -1,9 +1,10 @@
-import { Typography } from '@mui/material'
+import { Chip, Typography } from '@mui/material'
 import { useParams } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import ReviewDetails from '../entities/review/ReviewDetails'
 import type { Assignment } from '../entities/assignment/assignment'
 import type { Review } from '../entities/review/reviewData'
+import SubmissionAttachment from '../shared/ui/SubmissionAttachment'
 
 function ResultDetailsPage({ assignments, reviews }: { assignments: Assignment[]; reviews: Review[] }) {
   const { assignmentId } = useParams()
@@ -28,9 +29,10 @@ function ResultDetailsPage({ assignments, reviews }: { assignments: Assignment[]
         <Typography>Выберите сданную работу из списка.</Typography>
       ) : (
         <>
-          <Typography sx={{ overflowWrap: 'anywhere' }}>
-            Файл: {assignment.fileName}
-          </Typography>
+          {assignment.isLate && <Chip label="Сдана с опозданием" color="warning" size="small" sx={{ alignSelf: 'flex-start' }} />}
+          {assignment.submissionId !== undefined && assignment.fileName && (
+            <SubmissionAttachment id={assignment.submissionId} name={assignment.fileName} available={assignment.hasFile} />
+          )}
 
           {feedback.length === 0 && (
             <Typography>

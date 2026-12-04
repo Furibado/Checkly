@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from .. import crud
 from ..auth import CurrentUser
 from ..database import DatabaseSession
-from ..schemas import AssignmentRead, AssignmentWrite, RecordId
+from ..schemas import AssignmentRead, AssignmentWrite, RecordId, StudentRosterEntry
 
 router = APIRouter(prefix="/assignments", tags=["Задания"])
 
@@ -16,6 +16,11 @@ def create_assignment(data: AssignmentWrite, db: DatabaseSession, user: CurrentU
 @router.get("", response_model=list[AssignmentRead])
 def list_assignments(db: DatabaseSession, user: CurrentUser):
     return crud.list_assignments(db, user)
+
+
+@router.get("/roster", response_model=list[StudentRosterEntry])
+def list_roster(db: DatabaseSession, user: CurrentUser):
+    return crud.list_roster(db, user)
 
 
 @router.get("/{assignment_id}", response_model=AssignmentRead)

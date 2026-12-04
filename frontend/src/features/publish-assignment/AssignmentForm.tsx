@@ -8,10 +8,18 @@ type Field = keyof AssignmentDraft
 type Errors = Partial<Record<Field, string>>
 
 interface AssignmentFormProps {
-  onPublish: (draft: AssignmentDraft) => Promise<void>
+  initial?: AssignmentDraft
+  onSave: (draft: AssignmentDraft) => Promise<void>
 }
 
-export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
+function localDateTime(timestamp: string | undefined) {
+  if (!timestamp) return ''
+  const date = new Date(timestamp)
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 23)
+}
+
+export default function AssignmentForm({ initial, onSave }: AssignmentFormProps) {
   const [errors, setErrors] = useState<Errors>({})
   const [saveError, setSaveError] = useState('')
   const [pending, setPending] = useState(false)
@@ -24,7 +32,7 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
     const data = new FormData(event.currentTarget)
     const title = String(data.get('title') ?? '').trim()
     const description = String(data.get('description') ?? '').trim()
-    const group = data.get('group')
+    const group = initial?.group ?? data.get('group')
     const submissionDeadline = new Date(String(data.get('submissionDeadline') ?? ''))
     const reviewDeadline = new Date(String(data.get('reviewDeadline') ?? ''))
     const nextErrors: Errors = {}
@@ -46,7 +54,7 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
 
     setPending(true)
     try {
-      await onPublish({
+      await onSave({
         title,
         description,
         group,
@@ -54,7 +62,7 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
         reviewDeadline: reviewDeadline.toISOString(),
       })
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Не удалось опубликовать задание.')
+      setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить задание.')
     } finally {
       setPending(false)
     }
@@ -70,16 +78,18 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
         <TextField
           {...field('title')}
           label="Название"
+          defaultValue={initial?.title}
           slotProps={{ htmlInput: { maxLength: 200 } }}
         />
         <TextField
           {...field('description')}
           label="Описание задания"
+          defaultValue={initial?.description}
           multiline
           minRows={4}
           slotProps={{ htmlInput: { maxLength: 5000 } }}
         />
-        <TextField {...field('group')} label="Группа" select defaultValue="">
+        <TextField {...field('group')} label="Группа" select defaultValue={initial?.group ?? ''} disabled={Boolean(initial)}>
           {studyGroups.map((group) => <MenuItem key={group} value={group}>{group}</MenuItem>)}
         </TextField>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -87,20 +97,22 @@ export default function AssignmentForm({ onPublish }: AssignmentFormProps) {
             {...field('submissionDeadline')}
             label="Срок сдачи"
             type="datetime-local"
+            defaultValue={localDateTime(initial?.submissionDeadline)}
             fullWidth
-            slotProps={{ inputLabel: { shrink: true } }}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 'any' } }}
           />
           <TextField
             {...field('reviewDeadline')}
             label="Срок проверки"
             type="datetime-local"
+            defaultValue={localDateTime(initial?.reviewDeadline)}
             fullWidth
-            slotProps={{ inputLabel: { shrink: true } }}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 'any' } }}
           />
         </Stack>
         {saveError && <Alert severity="error">{saveError}</Alert>}
         <Button type="submit" variant="contained" disabled={pending} sx={{ alignSelf: 'flex-start' }}>
-          Опубликовать задание
+          {initial ? 'Сохранить изменения' : 'Опубликовать задание'}
         </Button>
       </Stack>
     </Paper>

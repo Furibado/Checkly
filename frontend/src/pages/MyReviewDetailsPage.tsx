@@ -1,9 +1,10 @@
-import { Typography } from '@mui/material'
+import { Chip, Typography } from '@mui/material'
 import { useParams } from 'react-router'
 import PageFrame from '../shared/ui/PageFrame'
 import ReviewDetails from '../entities/review/ReviewDetails'
 import type { Assignment } from '../entities/assignment/assignment'
 import type { Review } from '../entities/review/reviewData'
+import SubmissionAttachment from '../shared/ui/SubmissionAttachment'
 
 function MyReviewDetailsPage(
   { assignments, reviews }: { assignments: Assignment[]; reviews: Review[] },
@@ -26,6 +27,8 @@ function MyReviewDetailsPage(
       {review ? (
         <>
           <Typography>{assignment?.title ?? 'Задание не найдено'}</Typography>
+          {review.isLate && <Chip label="Сдана с опозданием" color="warning" size="small" sx={{ alignSelf: 'flex-start' }} />}
+          <SubmissionAttachment id={review.workNumber} name={review.fileName} available={review.hasFile} />
           <Typography>Отправлено: {review.reviewedAt}</Typography>
 
           <ReviewDetails

@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from .. import crud
+from .. import crud, distribution
 from ..auth import CurrentUser
 from ..database import DatabaseSession
-from ..schemas import MAX_ID, RecordId, ReviewRead, ReviewCreate, ReviewFeedback
+from ..schemas import MAX_ID, DistributionPreview, RecordId, ReviewRead, ReviewCreate, ReviewDistribution, ReviewFeedback
 
 router = APIRouter(prefix="/reviews", tags=["Рецензии"])
 
@@ -21,6 +21,16 @@ def list_reviews(
     submission_id: Annotated[int | None, Query(gt=0, le=MAX_ID)] = None,
 ):
     return crud.list_reviews(db, user, submission_id)
+
+
+@router.post("/distribution/preview", response_model=list[ReviewCreate])
+def preview_distribution(data: DistributionPreview, db: DatabaseSession, user: CurrentUser):
+    return distribution.preview(db, user, data)
+
+
+@router.post("/distribution", response_model=list[ReviewRead], status_code=201)
+def confirm_distribution(data: ReviewDistribution, db: DatabaseSession, user: CurrentUser):
+    return distribution.confirm(db, user, data)
 
 
 @router.get("/{review_id}", response_model=ReviewRead)

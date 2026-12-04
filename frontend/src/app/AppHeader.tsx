@@ -11,7 +11,7 @@ const studentNavigation = [
 
 const teacherNavigation = [
   { label: 'Мои задания', path: '/teacher/assignments' },
-  { label: 'Проверенные работы', path: '/teacher/reviews' },
+  { label: 'Сданные работы', path: '/teacher/reviews' },
 ]
 
 export default function AppHeader({ user, onLogout, signingOut }: {

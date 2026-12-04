@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, LargeBinary, String, Text, func, true
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 
@@ -84,6 +84,14 @@ class Review(Base):
         ) if score is not None)
 
 
+class SubmissionFile(Base):
+    __tablename__ = "submission_files"
+
+    submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    submission: Mapped[Submission] = relationship()
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
@@ -100,6 +108,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String(10))
     study_group: Mapped[str | None] = mapped_column(String(20))
+    active: Mapped[bool] = mapped_column(server_default=true())
 
 
 class AuthSession(Base):

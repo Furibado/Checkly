@@ -3,10 +3,12 @@ import type { FormEvent } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 
 interface SubmissionFormProps {
-  onSubmit: (fileName: string) => Promise<void>
+  onSubmit: (file: File) => Promise<void>
+  onCancel?: () => void
+  originalFileName?: string
 }
 
-export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
+export default function SubmissionForm({ onSubmit, onCancel, originalFileName }: SubmissionFormProps) {
   const [fileError, setFileError] = useState('')
   const [saveError, setSaveError] = useState('')
   const [pending, setPending] = useState(false)
@@ -24,13 +26,21 @@ export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
       setFileError('Выберите файл в формате ZIP или PDF.')
       return
     }
+    if (originalFileName && file.name !== originalFileName) {
+      setFileError(`Выберите исходный файл «${originalFileName}».`)
+      return
+    }
     if (file.size === 0) {
       setFileError('Выбранный файл пуст.')
       return
     }
+    if (file.size > 25 * 1024 * 1024) {
+      setFileError('Файл должен быть не больше 25 МБ.')
+      return
+    }
     setPending(true)
     try {
-      await onSubmit(file.name)
+      await onSubmit(file)
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить работу. Попробуйте ещё раз.')
     } finally {
@@ -63,7 +73,12 @@ export default function SubmissionForm({ onSubmit }: SubmissionFormProps) {
         </Typography>
       )}
       {saveError && <Alert severity="error">{saveError}</Alert>}
-      <Button type="submit" variant="contained" disabled={pending}>Отправить работу</Button>
+      <Stack direction="row" spacing={1}>
+        <Button type="submit" variant="contained" disabled={pending}>
+          {originalFileName ? 'Прикрепить файл' : onCancel ? 'Сохранить новый файл' : 'Отправить работу'}
+        </Button>
+        {onCancel && <Button disabled={pending} onClick={onCancel}>Отмена</Button>}
+      </Stack>
     </Stack>
   )
 }
