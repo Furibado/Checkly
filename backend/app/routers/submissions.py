@@ -63,11 +63,6 @@ def download_file(submission_id: RecordId, db: DatabaseSession, user: CurrentUse
     })
 
 
-@router.post("", response_model=SubmissionRead, status_code=201)
-def create_submission(data: SubmissionWrite, db: DatabaseSession, user: CurrentUser):
-    return crud.save_submission(db, user, data)
-
-
 @router.get("", response_model=list[SubmissionRead])
 def list_submissions(
     db: DatabaseSession, user: CurrentUser,
@@ -79,14 +74,6 @@ def list_submissions(
 @router.get("/{submission_id}", response_model=SubmissionRead)
 def get_submission(submission_id: RecordId, db: DatabaseSession, user: CurrentUser):
     return crud.read_submission(db, user, submission_id)
-
-
-@router.put("/{submission_id}", response_model=SubmissionRead)
-def update_submission(
-    submission_id: RecordId, data: SubmissionWrite,
-    db: DatabaseSession, user: CurrentUser,
-):
-    return crud.save_submission(db, user, data, submission_id)
 
 
 @router.delete("/{submission_id}", status_code=204)

@@ -161,7 +161,7 @@ def read_submission(db: Session, user: User, submission_id: int) -> SubmissionRe
 
 
 def save_submission(db: Session, user: User, data: SubmissionWrite,
-                    submission_id: int | None = None, *, content: bytes | None = None) -> SubmissionRead:
+                    submission_id: int | None = None, *, content: bytes) -> SubmissionRead:
     if user.role != "student":
         raise forbidden()
     assignment = get_assignment(db, user, data.assignment_id)
@@ -174,18 +174,15 @@ def save_submission(db: Session, user: User, data: SubmissionWrite,
     ):
         raise HTTPException(409, "Нельзя заменить файл, пока по работе есть назначенные рецензии.")
     attachment = db.get(SubmissionFile, submission_id) if submission_id is not None else None
-    if attachment and content is None:
-        raise HTTPException(409, "Для замены необходимо загрузить новый файл.")
     submission.file_name = data.file_name
     submission.submitted_at = datetime.now(UTC)
     db.add(submission)
-    if content is not None:
-        if attachment:
-            attachment.content = content
-        else:
-            db.add(SubmissionFile(submission=submission, content=content))
+    if attachment:
+        attachment.content = content
+    else:
+        db.add(SubmissionFile(submission=submission, content=content))
     _commit(db)
-    return _submission_response(submission, False, content is not None, assignment.submission_deadline, user.username)
+    return _submission_response(submission, False, True, assignment.submission_deadline, user.username)
 
 
 def restore_submission_file(db: Session, user: User, submission_id: int,

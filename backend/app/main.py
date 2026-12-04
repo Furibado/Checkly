@@ -33,8 +33,8 @@ if (frontend / "index.html").is_file():
 
     @app.get("/{path:path}", include_in_schema=False)
     def frontend_page(path: str):
-        if path in {"favicon.svg", "icons.svg"}:
-            return FileResponse(frontend / path)
+        if path == "favicon.svg":
+            return FileResponse(frontend / "favicon.svg")
         if path == "api" or path.startswith("api/") or "." in path.rsplit("/", 1)[-1]:
             raise HTTPException(404, "Страница не найдена.")
         return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})

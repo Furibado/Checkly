@@ -166,7 +166,7 @@ function Workspace({ user, onExpired }: { user: User; onExpired: () => void }) {
         authorName: submission.author_name ?? 'Автор не указан',
         fileName: submission.file_name,
         hasFile: submission.has_file,
-        isLate: submission.is_late,
+        isLate: Date.parse(submission.submitted_at) > Date.parse(assignment.submissionDeadline),
         submittedAt: submission.submitted_at,
         reviews: [],
       })

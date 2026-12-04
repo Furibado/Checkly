@@ -42,7 +42,7 @@ try {
     Assert-ExitCode 'initializing PostgreSQL (is it running?)'
     if ($Demo) {
         & $python -m app.seed_demo
-        Assert-ExitCode 'loading the demo accounts and data'
+        Assert-ExitCode 'creating the demo accounts'
     }
     Write-Host "Checkly: http://127.0.0.1:$Port"
     & $python -m uvicorn app.main:app --host 127.0.0.1 --port $Port
